@@ -174,7 +174,9 @@
         }
         .tab-btn.today .today-indicator { display: inline-flex; }
         .tab-btn[data-day="A"].active { background: var(--gradient-1); }
-        .tab-btn[data-day="B"].active { background: var(--gradient-2); }
+        .tab-btn[data-day="B"].active, .tab-btn[data-day="B2"].active { background: var(--gradient-2); }
+        html[data-program-theme="ab"] .tab-btn { min-inline-size: 0; }
+        html[data-program-theme="ab"] .tab-btn small { white-space: normal; }
         .tab-btn[data-day="C"].active { background: var(--gradient-3); }
         .tab-btn[data-day="D"].active { background: var(--gradient-4); }
         .tab-btn[data-day="E"].active { background: var(--gradient-5); }
@@ -392,7 +394,7 @@
                         box-shadow 0.2s ease; appearance: none;
         }
         [data-day="A"] .exercise-number { background: var(--gradient-1); }
-        [data-day="B"] .exercise-number { background: var(--gradient-2); }
+        [data-day="B"] .exercise-number, [data-day="B2"] .exercise-number { background: var(--gradient-2); }
         [data-day="C"] .exercise-number { background: var(--gradient-3); }
         [data-day="D"] .exercise-number { background: var(--gradient-4); }
         [data-day="E"] .exercise-number { background: var(--gradient-5); }
@@ -1497,6 +1499,11 @@
                 <small>גב, כתף אחורית, יד קדמית</small>
                 <span class="today-indicator">היום</span>
             </button>
+            <button type="button" class="tab-btn" data-day="B2" hidden onclick="switchTab('B2')">
+                <span class="tab-day-label">חמישי · <bdi dir="ltr">B2</bdi></span>
+                <small>דגש ליד קדמית</small>
+                <span class="today-indicator">היום</span>
+            </button>
             <button class="tab-btn" data-day="C" onclick="switchTab('C')">
                 <span class="tab-day-label">יום ג׳ · <bdi dir="ltr">C</bdi></span>
                 <small>ירכיים, ישבן, תאומים</small>
@@ -1516,6 +1523,7 @@
 
         <div id="day-A" class="tab-content active" data-day="A"></div>
         <div id="day-B" class="tab-content" data-day="B"></div>
+        <div id="day-B2" class="tab-content" data-day="B2" hidden></div>
         <div id="day-C" class="tab-content" data-day="C"></div>
         <div id="day-D" class="tab-content" data-day="D"></div>
         <div id="day-E" class="tab-content" data-day="E"></div>
@@ -1543,6 +1551,9 @@
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
                 ייצוא גיבוי
             </button>
+            <span id="before-thursday-download" hidden>
+                <button type="button" class="btn btn-secondary" onclick="downloadBeforeThursdayBackup()">הורדת גיבוי מלפני השינוי</button>
+            </span>
             <label class="btn btn-secondary" style="cursor:pointer">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
                 ייבוא גיבוי
@@ -1937,11 +1948,13 @@ const WEIGHT_UNITS_KEY = 'weight_units';
 const EXERCISE_JOURNAL_KEY = 'training_exercise_journal_v1';
 const EXERCISE_COMPLETION_KEY = 'training_exercise_completion_v1';
 const PROGRAM_LIBRARY_KEY = 'training_program_library_v1';
+const BEFORE_THURSDAY_BACKUP_KEY = 'training_before_thursday_b2_v1';
+const KEEP_BEFORE_THURSDAY_KEY = 'training_keep_before_thursday_b2_v1';
 const LEGACY_ACTIVE_PROGRAM_KEY = 'training_active_program_v1';
 const PROFILE_STORAGE_PREFIX = 'training_profile_v1';
 const PREVIOUS_PROGRAM_ID = 'previous-5-day';
 const NEW_AB_PROGRAM_ID = 'ab-4-day';
-const ALL_DAY_KEYS = Object.freeze(['A', 'B', 'C', 'D', 'E']);
+const ALL_DAY_KEYS = Object.freeze(['A', 'B', 'B2', 'C', 'D', 'E']);
 const AB_REST_SECONDS_BY_JOURNAL_ID = Object.freeze({
     'ab4-A-barbell-squat': 180,
     'ab4-A-leg-press': 120,
@@ -1991,10 +2004,10 @@ const PROGRAM_CONFIGS = Object.freeze({
         themeColor: '#0f766e',
         name: 'תוכנית A/B החדשה',
         description: 'ארבעה אימונים בשבוע, עם יום מנוחה באמצע',
-        scheduleText: 'יום א׳ A · יום ב׳ B · יום ג׳ מנוחה · יום ד׳ A · יום ה׳ B',
-        weekdays: Object.freeze({ 0: 'A', 1: 'B', 3: 'A', 4: 'B' }),
-        tabLabels: Object.freeze({ A: 'אימון', B: 'אימון' }),
-        tabSummaries: Object.freeze({ A: 'רגליים, חזה, יד אחורית', B: 'גב, כתפיים, יד קדמית' })
+        scheduleText: 'יום א׳ A · יום ב׳ B · יום ג׳ מנוחה · יום ד׳ A · יום ה׳ B2 — דגש ליד קדמית',
+        weekdays: Object.freeze({ 0: 'A', 1: 'B', 3: 'A', 4: 'B2' }),
+        tabLabels: Object.freeze({ A: 'אימון', B: 'שני ·', B2: 'חמישי ·' }),
+        tabSummaries: Object.freeze({ A: 'רגליים, חזה, יד אחורית', B: 'גב, כתפיים, יד קדמית', B2: 'דגש ליד קדמית' })
     }
 });
 
@@ -2060,6 +2073,89 @@ function ensureExerciseJournalIds(program, persist = true) {
 function cloneData(value) {
     if (value === undefined) return undefined;
     return JSON.parse(JSON.stringify(value));
+}
+
+// Identify the requested exercises even after a rename, insertion, removal or reordering of B.
+const THURSDAY_PRIORITY = Object.freeze([
+    'ab4-B-pull-ups', 'ab4-B-incline-dumbbell-curl', 'ab4-B-spider-curl', 'ab4-B-cable-hammer-curl'
+]);
+
+function planThursdayDayChanges(program, template, weights, units, journal, completions) {
+    const changes = new Map();
+    const owns = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key);
+    const occupied = new Set([...Object.keys(journal), ...Object.keys(completions || {})]);
+    const twins = new Map();
+    for (const data of [program, template]) {
+        for (const day of Object.values(data)) {
+            for (const ex of day?.exercises || []) occupied.add(ex.journalId);
+        }
+        // In case a previous load closed after writing the template, reuse its new IDs.
+        for (const ex of data.B2?.exercises || []) {
+            if (ex.sourceJournalId && ex.journalId) {
+                const ids = twins.get(ex.sourceJournalId) || [];
+                if (!ids.includes(ex.journalId)) ids.push(ex.journalId);
+                twins.set(ex.sourceJournalId, ids);
+            }
+        }
+    }
+    function newId(sourceId, occurrence) {
+        const ids = twins.get(sourceId) || [];
+        if (ids[occurrence]) return ids[occurrence];
+        let candidate = sourceId ? 'ab4-B2-' + sourceId.replace(/^ab4-B-/, '') : makeExerciseJournalId('B2');
+        while (occupied.has(candidate)) candidate = makeExerciseJournalId('B2');
+        occupied.add(candidate);
+        ids[occurrence] = candidate;
+        twins.set(sourceId, ids);
+        return candidate;
+    }
+    function addDay(data, slot) {
+        if (owns(data, 'B2')) return;
+        if (!Array.isArray(data.B?.exercises)) throw new Error('Missing B workout');
+        const counts = new Map();
+        const rows = data.B.exercises.map((ex, index) => {
+            if (!isPlainObject(ex) || !Array.isArray(ex.groups) || !ex.groups.every(isPlainObject)) {
+                throw new Error('Invalid B exercise');
+            }
+            const sourceId = typeof ex.journalId === 'string' ? ex.journalId : '';
+            const rank = THURSDAY_PRIORITY.indexOf(sourceId);
+            const occurrence = counts.get(sourceId) || 0;
+            counts.set(sourceId, occurrence + 1);
+            const copy = cloneData(ex);
+            copy.journalId = newId(sourceId, occurrence);
+            if (sourceId) copy.sourceJournalId = sourceId;
+            if (rank === 1 || rank === 2) {
+                const primary = { ...copy.groups[0], sets: 4, reps: 6 };
+                delete primary.repsMax;
+                delete primary.repsText;
+                copy.groups[0] = primary;
+                copy.increaseWeight = true;
+            }
+            return { copy, index, rank: rank < 0 ? THURSDAY_PRIORITY.length : rank };
+        }).sort((a, b) => a.rank - b.rank || a.index - b.index);
+        data.B2 = {
+            ...cloneData(data.B),
+            title: 'אימון B2 — דגש ליד קדמית',
+            subtitle: 'יום חמישי · אחרי המתח עוברים לתרגילי היד הקדמית',
+            exercises: rows.map(row => row.copy)
+        };
+        if (slot === PROFILE_SLOTS.program) {
+            rows.forEach(({ copy, index }, newIndex) => copy.groups.forEach((_, groupIndex) => {
+                const source = weightId('B', index, groupIndex);
+                const target = weightId('B2', newIndex, groupIndex);
+                for (const [key, values] of [[PROFILE_SLOTS.weights, weights], [PROFILE_SLOTS.weightUnits, units]]) {
+                    if (owns(values, source) && !owns(values, target)) {
+                        values[target] = values[source];
+                        changes.set(key, values);
+                    }
+                }
+            }));
+        }
+        changes.set(slot, data);
+    }
+    // The visible program is the commit point: a closed tab can safely resume all earlier additive writes.
+    addDay(template, PROFILE_SLOTS.template);
+    addDay(program, PROFILE_SLOTS.program);
+    return changes;
 }
 
 function profileStorageKey(programId, slot) {
@@ -2563,7 +2659,7 @@ function renderPerformanceLog(dayKey, exIdx, exercise) {
 
 function getExerciseRestSeconds(exercise) {
     if (getActiveProgramId() !== NEW_AB_PROGRAM_ID) return null;
-    return AB_REST_SECONDS_BY_JOURNAL_ID[exercise?.journalId] || null;
+    return AB_REST_SECONDS_BY_JOURNAL_ID[exercise?.sourceJournalId || exercise?.journalId] || null;
 }
 
 function renderExerciseRestTimer(exercise) {
@@ -2611,7 +2707,7 @@ function renderDay(dayKey) {
     let html = `
         <div class="day-header">
             <h2>${escapeHtmlChat(day.title)}</h2>
-            <span class="subtitle">${escapeHtmlChat(day.subtitle)}</span>
+            <span class="subtitle">${escapeHtmlChat(dayKey === 'B' && program.B2 && day.subtitle === newAbWorkoutData.B.subtitle ? 'יום שני' : day.subtitle)}</span>
         </div>
     `;
 
@@ -2738,7 +2834,8 @@ function renderDay(dayKey) {
 }
 
 function workoutDayForDate(date = new Date()) {
-    return getActiveProgramConfig().weekdays[date.getDay()] || null;
+    const key = getActiveProgramConfig().weekdays[date.getDay()] || null;
+    return key === 'B2' && !getProgram().B2 ? 'B' : key;
 }
 
 function configureProgramTabs() {
@@ -2759,7 +2856,9 @@ function configureProgramTabs() {
         const label = button.querySelector('.tab-day-label');
         const summary = button.querySelector('small');
         if (label) {
-            label.innerHTML = `${escapeHtmlChat(config.tabLabels[dayKey] || 'אימון')} <bdi dir="ltr">${dayKey}</bdi>`;
+            const dayLabel = config.theme === 'ab' && dayKey === 'B' && !program.B2
+                ? 'אימון' : config.tabLabels[dayKey] || 'אימון';
+            label.innerHTML = `${escapeHtmlChat(dayLabel)} <bdi dir="ltr">${dayKey}</bdi>`;
         }
         if (summary) summary.textContent = config.tabSummaries[dayKey] || day.subtitle || '';
     });
@@ -2772,6 +2871,7 @@ function configureProgramTabs() {
 }
 
 function renderAllDays() {
+    document.getElementById('before-thursday-download').hidden = !hasBeforeThursdayBackup();
     configureProgramTabs();
     ALL_DAY_KEYS.forEach(renderDay);
 }
@@ -2808,6 +2908,9 @@ function renderProgramModal() {
         const config = PROGRAM_CONFIGS[programId] || {};
         const isActive = programId === activeId;
         const themePreview = config.theme === 'ab' ? 'ab' : 'classic';
+        const schedule = programId === NEW_AB_PROGRAM_ID && !readProfileSlot(programId, PROFILE_SLOTS.program, {})?.B2
+            ? 'יום א׳ A · יום ב׳ B · יום ג׳ מנוחה · יום ד׳ A · יום ה׳ B'
+            : config.scheduleText;
         return `
             <article class="program-card${isActive ? ' active' : ''}" data-theme-preview="${themePreview}" ${isActive ? 'aria-current="true"' : ''}>
                 <div class="program-card-top">
@@ -2817,7 +2920,7 @@ function renderProgramModal() {
                     </div>
                     ${isActive ? '<span class="program-active-badge">פעילה עכשיו</span>' : ''}
                 </div>
-                <div class="program-schedule">${escapeHtmlChat(config.scheduleText || '')}</div>
+                <div class="program-schedule">${escapeHtmlChat(schedule || '')}</div>
                 <div class="program-card-actions">
                     <button type="button" class="program-switch-btn" ${isActive ? 'disabled' : ''}
                             onclick="switchTrainingProgram('${programId}')">
@@ -3782,7 +3885,7 @@ function getProgramProfileBackup(programId) {
         template,
         weights: readProfileSlot(programId, PROFILE_SLOTS.weights, {}),
         history: readProfileSlot(programId, PROFILE_SLOTS.history, []),
-        exerciseJournal: normalizeExerciseJournal(readProfileSlot(programId, PROFILE_SLOTS.exerciseJournal, {})),
+        exerciseJournal: readProfileSlot(programId, PROFILE_SLOTS.exerciseJournal, {}),
         weightUnits: readProfileSlot(programId, PROFILE_SLOTS.weightUnits, {}),
         generalNotes: readProfileSlot(programId, PROFILE_SLOTS.generalNotes, DEFAULT_GENERAL_NOTES)
     };
@@ -3796,22 +3899,100 @@ function buildProgramProfilesBackup(library) {
     return profiles;
 }
 
-function exportData() {
+function buildTrainingBackup() {
     const library = getProgramLibrary();
-    const data = {
+    const completion = localStorage.getItem(EXERCISE_COMPLETION_KEY);
+    return {
         backupVersion: 3,
         programLibrary: cloneData(library),
         programProfiles: buildProgramProfilesBackup(library),
         timerPresets: getTimerPresets(),
+        exerciseCompletion: completion === null ? null : JSON.parse(completion),
+        ...(localStorage.getItem(KEEP_BEFORE_THURSDAY_KEY) === '1' ? { thursdayLayout: 'before-b2' } : {}),
         exportDate: new Date().toISOString()
     };
+}
+
+function hasBeforeThursdayBackup() {
+    try { return localStorage.getItem(BEFORE_THURSDAY_BACKUP_KEY) !== null; }
+    catch { return false; }
+}
+
+function isCompleteTrainingBackup(data) {
+    return data?.backupVersion === 3 && Array.isArray(data.timerPresets) &&
+        (data.exerciseCompletion === null || isPlainObject(data.exerciseCompletion)) &&
+        [PREVIOUS_PROGRAM_ID, NEW_AB_PROGRAM_ID].every(id => {
+            const profile = data.programProfiles?.[id];
+            return hasKnownProgramProfile(data.programLibrary, id) && isPlainObject(profile?.program)
+                && isPlainObject(profile.template) && isPlainObject(profile.weights) && isPlainObject(profile.weightUnits)
+                && isPlainObject(profile.exerciseJournal) && Array.isArray(profile.history)
+                && typeof profile.generalNotes === 'string';
+        });
+}
+
+function ensureBeforeThursdayBackup({ seedOnly = false, imported = false } = {}) {
+    const existing = localStorage.getItem(BEFORE_THURSDAY_BACKUP_KEY);
+    if (existing !== null) {
+        const previous = JSON.parse(existing);
+        if (!isCompleteTrainingBackup(previous) || previous.backupKind !== 'before-thursday-b2') {
+            throw new Error('Invalid Thursday recovery copy');
+        }
+        // A truly empty browser creates a starter snapshot on first launch. An older
+        // imported file is its first real pre-update dataset. Never replace a personal snapshot.
+        if (!imported || previous.seedOnly !== true) return;
+    }
+    const backup = { ...buildTrainingBackup(), backupKind: 'before-thursday-b2', thursdayLayout: 'before-b2',
+        ...(seedOnly ? { seedOnly: true } : {}) };
+    if (!isCompleteTrainingBackup(backup)) throw new Error('Incomplete Thursday recovery copy');
+    const raw = JSON.stringify(backup);
+    localStorage.setItem(BEFORE_THURSDAY_BACKUP_KEY, raw);
+    if (localStorage.getItem(BEFORE_THURSDAY_BACKUP_KEY) !== raw) throw new Error('Thursday backup not saved');
+}
+
+function upgradeThursdayWorkout(options = {}) {
+    if (localStorage.getItem(KEEP_BEFORE_THURSDAY_KEY) === '1') return 'restored';
+    const read = slot => JSON.parse(localStorage.getItem(profileStorageKey(NEW_AB_PROGRAM_ID, slot)));
+    const program = read(PROFILE_SLOTS.program);
+    const template = read(PROFILE_SLOTS.template);
+    if (!isPlainObject(program) || !isPlainObject(template)) throw new Error('Missing workout profile');
+    if (program.B2 && template.B2) return 'ready';
+    const library = getProgramLibrary();
+    if (![PREVIOUS_PROGRAM_ID, NEW_AB_PROGRAM_ID].every(id => hasKnownProgramProfile(library, id)
+        && Object.values(PROFILE_SLOTS).every(slot => isValidStoredProfileSlot(id, slot)))) {
+        throw new Error('Incomplete profile library');
+    }
+    const changes = planThursdayDayChanges(program, template, read(PROFILE_SLOTS.weights), read(PROFILE_SLOTS.weightUnits),
+        read(PROFILE_SLOTS.exerciseJournal), readJsonStorage(EXERCISE_COMPLETION_KEY, null)?.programs?.[NEW_AB_PROGRAM_ID]);
+    if (!changes.size) return 'ready';
+    ensureBeforeThursdayBackup(options);
+    runStorageTransaction(Array.from(changes.keys(), slot => profileStorageKey(NEW_AB_PROGRAM_ID, slot)), () => {
+        for (const [slot, value] of changes) writeProfileSlot(NEW_AB_PROGRAM_ID, slot, value);
+    });
+    return 'ready';
+}
+
+function downloadTrainingBackup(data, prefix) {
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `training-backup-${new Date().toISOString().slice(0,10)}.json`;
+    a.download = `${prefix}-${data.exportDate.slice(0,10)}.json`;
     a.click();
     URL.revokeObjectURL(a.href);
     showToast('הגיבוי הורד בהצלחה!');
+}
+
+function exportData() {
+    downloadTrainingBackup(buildTrainingBackup(), 'training-backup');
+}
+
+function downloadBeforeThursdayBackup() {
+    try {
+        const data = JSON.parse(localStorage.getItem(BEFORE_THURSDAY_BACKUP_KEY));
+        if (!isCompleteTrainingBackup(data) || data.backupKind !== 'before-thursday-b2') throw new Error('Missing backup');
+        downloadTrainingBackup(data, 'training-before-thursday-B2');
+    } catch {
+        showToast('לא נמצא גיבוי תקין מלפני השינוי');
+    }
 }
 
 function isPlainObject(value) {
@@ -3853,14 +4034,16 @@ function runStorageTransaction(keys, action) {
         return action();
     } catch (error) {
         let rollbackError = null;
-        keys.forEach(key => {
-            try { localStorage.removeItem(key); }
-            catch (restoreError) { rollbackError ||= restoreError; }
-        });
-        before.forEach((value, key) => {
-            if (value === null) return;
+        // Never remove untouched originals (especially if persistence itself is failing).
+        // Release the largest new allocations first, so the previous values fit at quota.
+        const changed = [...before].map(([key, value]) => ({ key, value, current: localStorage.getItem(key) }))
+            .filter(item => item.current !== item.value)
+            .sort((a, b) => ((b.current?.length || 0) - (b.value?.length || 0))
+                - ((a.current?.length || 0) - (a.value?.length || 0)));
+        changed.forEach(({ key, value }) => {
             try {
-                localStorage.setItem(key, value);
+                if (value === null) localStorage.removeItem(key);
+                else localStorage.setItem(key, value);
             } catch (restoreError) {
                 rollbackError ||= restoreError;
             }
@@ -3872,7 +4055,9 @@ function runStorageTransaction(keys, action) {
 
 function importVersionThreeBackup(data) {
     if (!isPlainObject(data.programLibrary) || !isPlainObject(data.programProfiles)) throw new Error('Invalid backup library');
-    const importedProfiles = {
+    const recovery = data.backupKind === 'before-thursday-b2';
+    if (recovery && !isCompleteTrainingBackup(data)) throw new Error('Invalid recovery data');
+    const importedProfiles = recovery ? cloneData(data.programProfiles) : {
         [PREVIOUS_PROGRAM_ID]: normalizeImportedProfile(data.programProfiles[PREVIOUS_PROGRAM_ID], PREVIOUS_PROGRAM_ID),
         [NEW_AB_PROGRAM_ID]: normalizeImportedProfile(data.programProfiles[NEW_AB_PROGRAM_ID], NEW_AB_PROGRAM_ID)
     };
@@ -3880,7 +4065,7 @@ function importVersionThreeBackup(data) {
 
     const now = Date.now();
     const requestedActiveId = data.programLibrary.activeId;
-    const library = {
+    const library = recovery ? cloneData(data.programLibrary) : {
         version: 1,
         createdAt: Number(data.programLibrary.createdAt) || now,
         activeId: requestedActiveId === PREVIOUS_PROGRAM_ID || requestedActiveId === NEW_AB_PROGRAM_ID
@@ -3907,12 +4092,20 @@ function importVersionThreeBackup(data) {
     return runStorageTransaction([
         ...profileStorageKeys([PREVIOUS_PROGRAM_ID, NEW_AB_PROGRAM_ID]),
         TIMER_PRESETS_KEY,
+        EXERCISE_COMPLETION_KEY,
+        KEEP_BEFORE_THURSDAY_KEY,
+        BEFORE_THURSDAY_BACKUP_KEY,
         PROGRAM_LIBRARY_KEY
     ], () => {
         writeImportedProfile(PREVIOUS_PROGRAM_ID, importedProfiles[PREVIOUS_PROGRAM_ID]);
         writeImportedProfile(NEW_AB_PROGRAM_ID, importedProfiles[NEW_AB_PROGRAM_ID]);
         if (Array.isArray(data.timerPresets)) saveTimerPresets(data.timerPresets);
+        if (data.exerciseCompletion === null) localStorage.removeItem(EXERCISE_COMPLETION_KEY);
+        else if (isPlainObject(data.exerciseCompletion)) localStorage.setItem(EXERCISE_COMPLETION_KEY, JSON.stringify(data.exerciseCompletion));
+        if (data.thursdayLayout === 'before-b2' || recovery) localStorage.setItem(KEEP_BEFORE_THURSDAY_KEY, '1');
+        else localStorage.removeItem(KEEP_BEFORE_THURSDAY_KEY);
         saveProgramLibrary(library);
+        upgradeThursdayWorkout({ imported: true });
         return true;
     });
 }
@@ -3973,7 +4166,22 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
 }
 
+function hasNoExistingWorkoutData() {
+    const keys = [PROGRAM_LIBRARY_KEY, LEGACY_ACTIVE_PROGRAM_KEY, PROGRAM_KEY, WEIGHTS_KEY, HISTORY_KEY,
+        GENERAL_NOTES_KEY, TIMER_PRESETS_KEY, WEIGHT_UNITS_KEY, EXERCISE_JOURNAL_KEY, EXERCISE_COMPLETION_KEY,
+        ...profileStorageKeys([PREVIOUS_PROGRAM_ID, NEW_AB_PROGRAM_ID])];
+    try { return keys.every(key => localStorage.getItem(key) === null); }
+    catch { return false; }
+}
+
+const emptyBeforeInitialization = hasNoExistingWorkoutData();
 initializeProgramLibrary();
+var thursdayUpgradeStatus;
+try { thursdayUpgradeStatus = upgradeThursdayWorkout({ seedOnly: emptyBeforeInitialization }); }
+catch { thursdayUpgradeStatus = 'failed'; }
+if (thursdayUpgradeStatus === 'failed') {
+    showToast('אימון חמישי לא נוסף. אפשר לשמור עותק דרך ״ייצוא גיבוי״.');
+}
 applyActiveProgramTheme();
 var generalNotesEl = document.getElementById('general-notes-input');
 generalNotesEl.value = getGeneralNotes();
@@ -3983,7 +4191,7 @@ timerDuration = getTimerPresets()[0] || 90;
 timerRemaining = timerDuration;
 updateTimerDisplay();
 const initialHash = location.hash;
-const initialTabMatch = initialHash.match(/^#day-([A-E])$/);
+const initialTabMatch = initialHash.match(/^#day-(B2|[A-E])$/);
 const availableDayKeys = getProgramDayKeys();
 const requestedInitialDay = initialTabMatch && availableDayKeys.includes(initialTabMatch[1])
     ? initialTabMatch[1]
